@@ -3,6 +3,11 @@
    Anything not listed here uses the built-in procedural art instead. */
 window.PN_ASSETS = ['facade_a.jpg', 'facade_b.jpg', 'facade_c.jpg', 'facade_d.jpg', 'facade_e.jpg', 'shops_a.jpg', 'shops_b.jpg', 'road_asphalt.jpg', 'pavement.jpg', 'roof_concrete.jpg', 'billboard_1.jpg', 'billboard_2.jpg', 'billboard_3.jpg', 'billboard_4.jpg', 'billboard_5.jpg', 'billboard_6.jpg', 'mural_1.jpg', 'mural_2.jpg', 'mural_3.jpg', 'sky_sunset.jpg', 'sky_day.jpg', 'sky_night.jpg', 'emblem.png', 'bus_ad.jpg', 'web_strand.png', 'web_splat.png', 'cover.jpg', 'menu_bg.jpg', 'grass.jpg', 'concrete.jpg', 'sign_highway.jpg', 'leaf_tree.png', 'leaf_palm.png', 'bark_tree.jpg', 'flare_sun.png', 'glow_lamp.png', 'headlight.png', 'loading_1.jpg', 'loading_2.jpg', 'loading_3.jpg', 'portrait_hero.png', 'icons.png'];
 
+/* Music for the radio: .mp3 files in the assets/radio/ folder, one line each. They play in this order, round and round. */
+window.PN_RADIO = [
+  { file: 'speedboat-sunset.mp3', title: 'Speedboat Sunset', by: 'Justice' },
+];
+
 /* 3D models (.glb) that have been added to the assets/models/ folder.
    Remove the // in front of a line to switch that model on. Anything left out keeps the built-in model.
    A model that faces the wrong way can be turned:  sport: { file: 'car_sport.glb', rotate: 180 }  */

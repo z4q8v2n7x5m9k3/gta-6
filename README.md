@@ -21,6 +21,7 @@ Then open http://localhost:8765 in a browser.
 | F | Get in or out of a car or onto the bike; sleep at your bed |
 | H | Go home (on foot) |
 | T, G, L, C | Time of day, graphics, headlights, camera near or far |
+| M, N | Sound on or off, next song on the radio |
 | R, Esc | Back to the start, pause and settings (Spawn at: Rooftop or Home) |
 
 ## Layout
@@ -32,6 +33,10 @@ Then open http://localhost:8765 in a browser.
 - `js/character.js`, `js/people.js`, `js/vehicles.js`: the player, pedestrians, traffic and drivable vehicles
 - `js/game.js`: movement, web swinging, camera, HUD
 - `tools/`: scripts that convert 3D models and images for the game
+
+## Radio
+
+The radio plays the .mp3 files in `assets/radio/`, listed in `js/assets.js` under `PN_RADIO`. Music files are not in this repository: add your own, then set the radio's volume, song and on/off under Esc. Apart from the radio, the only sounds are those of the car or bike you drive.
 
 ## Models and credits
 

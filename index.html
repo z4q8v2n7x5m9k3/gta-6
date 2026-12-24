@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Krish City</title>
 <meta name="claude:search" content="Krish City is a 3D open-world city game set in a modern coastal city at sunset. You run across rooftops, swing between glass towers on a grapple line, walk streets full of people, and can get into any sports car, muscle car, pickup, taxi or bus in the traffic and drive it. Traffic follows signals, and the sky can be set to sunset, day or night. Also called a swing game, grapple game, open-world driving game or city sandbox.">
+<!-- the car models and their loader start downloading with the page, ahead of the pictures, so the real cars are there when you press Play -->
+<link rel="preload" as="script" href="js/lib/GLTFLoader.js">
+<link rel="preload" as="fetch" crossorigin href="assets/models/car_p1.glb">
+<link rel="preload" as="fetch" crossorigin href="assets/models/car_gtr.glb">
+<link rel="preload" as="fetch" crossorigin href="assets/models/car_p1_traffic.glb">
+<link rel="preload" as="fetch" crossorigin href="assets/models/car_gtr_traffic.glb">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -115,7 +121,16 @@ kbd{font:700 13px/1 var(--f-head);letter-spacing:.02em;background:#fff;color:var
 .has-icons .opt::before,.has-icons .seg button::before{content:"";flex:none;display:inline-block;width:18px;height:18px;background:url(assets/icons.png) no-repeat;background-size:400% 400%;opacity:.9}
 .has-icons .opt:hover::before,.has-icons .opt:focus-visible::before{filter:invert(1)}
 .has-icons .seg button::before{width:14px;height:14px;margin-right:7px}.has-icons .seg button[aria-pressed="true"]::before{filter:invert(1)}
-.has-icons #gfxBtn::before{background-position:100% 0}.has-icons #lightBtn::before{background-position:100% 33.33%}.has-icons #camBtn::before{background-position:0 66.67%}.has-icons #soundBtn::before{background-position:33.33% 66.67%}
+.has-icons #gfxBtn::before{background-position:100% 0}.has-icons #lightBtn::before{background-position:100% 33.33%}.has-icons #camBtn::before{background-position:0 66.67%}.has-icons #soundBtn::before,.has-icons #radioBtn::before,.has-icons #radioSong::before{background-position:33.33% 66.67%}
+.row.vol{cursor:pointer}.row.vol output{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.row.vol input{appearance:none;-webkit-appearance:none;flex:1;min-width:90px;max-width:230px;margin-left:auto;height:26px;background:transparent;cursor:pointer;--fill:7%}
+.row.vol input::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(90deg,var(--hot) var(--fill),rgba(20,10,26,.5) var(--fill));box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.row.vol input::-moz-range-track{height:6px;border-radius:999px;background:linear-gradient(90deg,var(--hot) var(--fill),rgba(20,10,26,.5) var(--fill))}
+.row.vol input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.row.vol input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:0}
+.row.vol input:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:999px}
+.note.songs{padding:12px 14px 0;line-height:1.5}.note.songs b{font-weight:600;color:#fff}
+.row.now button{appearance:none;border:0;background:rgba(255,255,255,.14);color:#fff;width:28px;height:28px;border-radius:50%;cursor:pointer;font:400 18px/1 var(--f-body)}.row.now button:hover{background:#fff;color:var(--dark)}
 .has-icons .seg button[data-sky="afternoon"]::before{background-position:0 33.33%}.has-icons .seg button[data-sky="dusk"]::before{background-position:33.33% 33.33%}.has-icons .seg button[data-sky="night"]::before{background-position:66.67% 33.33%}
 
 /* loading */
@@ -194,6 +209,7 @@ kbd{font:700 13px/1 var(--f-head);letter-spacing:.02em;background:#fff;color:var
           <li class="sep">Game</li>
           <li><kbd>T</kbd> <kbd>G</kbd></li><li>Time of day, graphics</li>
           <li><kbd>H</kbd></li><li>Go home (on foot). Press <kbd>F</kbd> at your bed to sleep until morning</li>
+          <li><kbd>M</kbd> <kbd>N</kbd></li><li>Sound on or off, next song on the radio. Radio volume and song are under <kbd>Esc</kbd></li>
           <li><kbd>R</kbd> <kbd>Esc</kbd></li><li>Back to the start, pause and settings</li>
         </ul>
       </details>
@@ -226,6 +242,10 @@ kbd{font:700 13px/1 var(--f-head);letter-spacing:.02em;background:#fff;color:var
         <button class="opt" id="spawnBtn" type="button"><span>Spawn at</span><span class="v">Rooftop</span><span class="ar" aria-hidden="true">&lsaquo;&rsaquo;</span></button>
         <button class="opt" id="camBtn" type="button" role="switch" aria-checked="true"><span>Auto camera</span><span class="v">On</span><span class="sw" aria-hidden="true"></span></button>
         <button class="opt" id="soundBtn" type="button" role="switch" aria-checked="false"><span>Sound</span><span class="v">Off</span><span class="sw" aria-hidden="true"></span></button>
+        <button class="opt" id="radioBtn" type="button"><span>Radio</span><span class="v">On</span><span class="ar" aria-hidden="true">&lsaquo;&rsaquo;</span></button>
+        <label class="row vol"><span>Radio volume</span><input id="radioVol" type="range" min="0" max="100" step="1" value="7"><output id="radioVolV" for="radioVol">7%</output></label>
+        <button class="opt" id="radioSong" type="button"><span>Song</span><span class="v"></span><span class="ar" aria-hidden="true">&lsaquo;&rsaquo;</span></button>
+        <p class="note songs">Change the song here or with <kbd>N</kbd> while playing. To add your own, put .mp3 files in <b>assets/radio</b> and list them in <b>js/assets.js</b>.</p>
       </div>
     </div>
   </div>
@@ -257,6 +277,7 @@ kbd{font:700 13px/1 var(--f-head);letter-spacing:.02em;background:#fff;color:var
   });
 })();</script>
 <script src="js/lib/three.min.js"></script>
+<script src="js/lib/GLTFLoader.js"></script>
 <script src="js/core.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/city.js"></script>
