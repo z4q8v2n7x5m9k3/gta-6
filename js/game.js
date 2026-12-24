@@ -36,71 +36,10 @@ function toStart() { if (spawnHome && PN.home) return toHome(); leaveCar(); plac
 function toHome() { if (!PN.home) return; const d = PN.home.door; leaveCar(); placeAt(d.x, d.y, d.z, d.yaw); }   /* at your front gate, looking at the house */
 function respawn() { placeAt(safe.x, safe.y + 0.4, safe.z, safe.yaw); }
 
-/* ---------- audio: the car you drive, kept low. Everything else in the game is silent, and the music comes from the radio ---------- */
-let wet = null, audioLoop = null, actx = null, master = null, skidGain = null, brakeGain = null, noiseBuf = null, eng = null;
-function initAudio() {
-  if (actx) return;
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); master = actx.createGain(); master.gain.value = muted ? 0 : 0.42;
-    const comp = actx.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18; master.connect(comp); comp.connect(actx.destination);   /* keeps loud moments from clipping */
-    const len = actx.sampleRate * 2; noiseBuf = actx.createBuffer(1, len, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    /* a short street echo for the horn and for crashes */
-    const rl = Math.floor(actx.sampleRate * 1.4), rb = actx.createBuffer(2, rl, actx.sampleRate); for (let ch = 0; ch < 2; ch++) { const q = rb.getChannelData(ch); for (let i = 0; i < rl; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / rl, 3.2); }
-    const rv = actx.createConvolver(); rv.buffer = rb; wet = actx.createGain(); wet.gain.value = 0.2; wet.connect(rv); rv.connect(master);
-    const loop = (type, freq, q) => { const src = actx.createBufferSource(); src.buffer = noiseBuf; src.loop = true; const f = actx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = actx.createGain(); g.gain.value = 0; src.connect(f); f.connect(g); g.connect(master); src.start(); g.filter = f; return g; };
-    audioLoop = loop; skidGain = loop('bandpass', 1900, 2.5); brakeGain = loop('bandpass', 3100, 14);   /* tyres sliding, brakes biting */
-  } catch (e) { actx = null; }
-}
-const send = (g, rev) => { g.connect(master); if (rev && wet) g.connect(wet); };
-function tone(freq, delay, dur, type, vol, freq2, rev) {
-  if (!actx) return; const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t); if (freq2) o.frequency.exponentialRampToValueAtTime(freq2, t + dur);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol || 0.2, t + 0.016); g.gain.exponentialRampToValueAtTime(0.001, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.03); o.connect(g); send(g, rev); o.start(t); o.stop(t + dur + 0.06);   /* fades in and right out to silence, so it never clicks */
-}
-/* a burst of filtered noise. freq2 sweeps the filter, q narrows it, delay starts it later */
-function burst(freq, dur, vol, type, freq2, q, rev, delay) {
-  if (!actx) return; const t = actx.currentTime + (delay || 0), src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); src.buffer = noiseBuf; f.type = type || 'lowpass'; f.frequency.setValueAtTime(freq, t);
-  if (freq2) f.frequency.exponentialRampToValueAtTime(freq2, t + dur); if (q) f.Q.value = q;
-  const up = Math.min(0.012, dur * 0.25); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + up); g.gain.exponentialRampToValueAtTime(0.001, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.03); src.connect(f); f.connect(g); send(g, rev); src.start(t, Math.random()); src.stop(t + dur + 0.06);
-}
-const ENGINE = { bike: 1.85, sport: 1.2, muscle: 0.92, bus: 0.62, pickup: 0.85, suv: 0.88 };   /* how high each engine sings */
-const audio = PN.audio = {
-  door() { burst(2600, 0.03, 0.05, 'bandpass', 0, 2); tone(110, 0.02, 0.16, 'sine', 0.12, 50); burst(320, 0.16, 0.09, 'lowpass', 120, 0, false, 0.02); },      /* latch, then the thunk */
-  ignition(bike) { for (let i = 0; i < 5; i++) burst(bike ? 520 : 280, 0.05, 0.045, 'lowpass', 0, 0, false, i * 0.075); tone(bike ? 95 : 52, 0.38, 0.32, 'sawtooth', 0.035, bike ? 170 : 92); },   /* the starter turning, then the engine catching */
-  stop() { burst(240, 0.3, 0.04, 'lowpass', 60); },
-  horn(bike) { if (bike) { tone(660, 0, 0.3, 'square', 0.02, 0, true); return; } tone(415, 0, 0.45, 'triangle', 0.05, 0, true); tone(523, 0, 0.45, 'triangle', 0.043, 0, true); },
-  crash(v) {
-    const k = clamp(v / 18, 0.15, 1); burst(2600, 0.22, 0.2 * k, 'bandpass', 500, 0.7, true); burst(260, 0.5, 0.26 * k, 'lowpass', 70); tone(74, 0, 0.26, 'sine', 0.22 * k, 36);
-    [173, 311].forEach((f, i) => tone(f * (0.9 + Math.random() * 0.2), 0.01 * i, 0.2, 'triangle', 0.028 * k, f * 0.7, true));                             /* bent metal */
-    if (k > 0.55) for (let i = 0; i < 5; i++) tone(2600 + Math.random() * 3200, 0.05 + i * 0.045 + Math.random() * 0.03, 0.09, 'sine', 0.015 * k, 0, true);   /* glass */
-    cam.shake = Math.max(cam.shake, k * 0.5);
-  },
-  /* engine: two saws an octave apart and a sub, pushed through a soft clipper and a filter that opens with revs, plus exhaust noise under load */
-  engine(on, kind) {
-    if (!actx) return;
-    if (on && !eng) {
-      const mk = (type, vol) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; g.gain.value = vol; o.connect(g); o.start(); return [o, g]; };
-      const a = mk('sawtooth', 0.6), b = mk('sawtooth', 0.3), c = mk('sine', 0.9), sh = actx.createWaveShaper(), f = actx.createBiquadFilter(), g = actx.createGain(), cv = new Float32Array(257);
-      for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 1.7); sh.curve = cv; sh.oversample = '2x'; f.type = 'lowpass'; f.frequency.value = 400; f.Q.value = 0.8; g.gain.value = 0;
-      a[1].connect(sh); b[1].connect(sh); c[1].connect(sh); sh.connect(f); f.connect(g); g.connect(master);
-      const xg = audioLoop('bandpass', 170, 1.1); eng = { o1: a[0], o2: b[0], o3: c[0], f, g, xg, mul: 1, kind: '' };
-    }
-    if (on && eng && kind) { eng.kind = kind; eng.mul = ENGINE[kind] || 1; }
-    if (eng) eng.gas = false;
-    if (!on && eng) { const t = actx.currentTime; eng.g.gain.setTargetAtTime(0, t, 0.08); eng.xg.gain.setTargetAtTime(0, t, 0.08); skidGain.gain.setTargetAtTime(0, t, 0.05); brakeGain.gain.setTargetAtTime(0, t, 0.05); }
-  },
-  shift() { burst(600, 0.1, 0.03, 'lowpass', 220); tone(130, 0, 0.1, 'sine', 0.04, 75); burst(2000, 0.025, 0.02, 'bandpass', 0, 2, false, 0.05); },
-  engineSet(v, gas, top, rv) {
-    if (!eng || clock - (eng.t || 0) < 0.06) return; eng.t = clock;
-    const r = clamp(Math.abs(v) / top, 0, 1), gp = Math.min(4.999, Math.pow(r, 0.8) * 5), rev = rv !== undefined ? rv : r < 0.015 ? 0.06 : 0.22 + 0.78 * (gp % 1) * (0.7 + 0.06 * Math.floor(gp)), fr = (40 + rev * 125 + r * 22) * eng.mul, t = actx.currentTime;
-    if (eng.gas && !gas && rev > 0.6 && (eng.kind === 'sport' || eng.kind === 'muscle')) burst(3400, 0.26, 0.03, 'bandpass', 1300, 1.2);                     /* lifting off at high revs: the turbo lets its air go */
-    eng.gas = gas;
-    eng.o1.frequency.setTargetAtTime(fr, t, 0.06); eng.o2.frequency.setTargetAtTime(fr * 2.012, t, 0.06); eng.o3.frequency.setTargetAtTime(fr * 0.5, t, 0.06);
-    eng.f.frequency.setTargetAtTime(260 + rev * 1050 + (gas ? 380 : 0), t, 0.12); eng.g.gain.setTargetAtTime(0.03 + (gas ? 0.035 : 0) + rev * 0.02, t, 0.09);
-    eng.xg.filter.frequency.setTargetAtTime((120 + rev * 300) * Math.min(1.5, eng.mul), t, 0.09); eng.xg.gain.setTargetAtTime(0.015 + (gas ? 0.05 : 0) * (0.4 + rev), t, 0.1);
-  }
-};
-/* the rest of the game makes no sound: these are the moments that used to (the web, steps, landings, menus, other cars' horns) */
-for (const k of ['ui', 'rope', 'webHit', 'release', 'jump', 'step', 'land', 'splash', 'honk']) audio[k] = () => {};
+/* ---------- sound: the game itself is silent. The only sound is the radio, below. These are the moments that could make one,
+   kept as empty hooks so a sound can be put back in one place; a crash still shakes the view ---------- */
+const audio = PN.audio = { crash(v) { cam.shake = Math.max(cam.shake, clamp(v / 18, 0.15, 1) * 0.5); } };
+for (const k of ['ui', 'rope', 'webHit', 'release', 'jump', 'step', 'land', 'splash', 'honk', 'door', 'ignition', 'stop', 'horn', 'engine', 'engineSet', 'shift']) audio[k] = () => {};
 
 /* ---------- radio: the music files in assets/radio/. On everywhere, only in vehicles, or off; its own volume ---------- */
 const radio = (function () {
@@ -595,12 +534,12 @@ addEventListener('mousemove', e => {
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-function play() { state = 'play'; $('topbar').hidden = false; $('start').hidden = true; $('pause').hidden = true; $('hud').hidden = false; initAudio(); if (actx && actx.state === 'suspended') actx.resume().catch(() => {}); if (P.mode === 'drive') audio.engine(true); canvas.focus(); tryLock(); setTimeout(() => $('keys').classList.add('dim'), 12000); }
+function play() { state = 'play'; $('topbar').hidden = false; $('start').hidden = true; $('pause').hidden = true; $('hud').hidden = false; canvas.focus(); tryLock(); setTimeout(() => $('keys').classList.add('dim'), 12000); }
 function pause() { if (state !== 'play') return; state = 'pause'; for (const k in keys) keys[k] = false; swingHeld = false; mouseSwing = false; exitLock(); $('pause').hidden = false; $('resumeBtn').focus(); audio.engine(false); }
 function resume() { if (state === 'pause') play(); }
 /* a settings row: its value on the right, and for a switch whether it is on */
 function setOpt(id, v, on) { const b = $(id); b.querySelector('.v').textContent = v; if (on !== undefined) b.setAttribute('aria-checked', on ? 'true' : 'false'); }
-function toggleSound() { muted = !muted; if (master) master.gain.setTargetAtTime(muted ? 0 : 0.42, actx.currentTime, 0.05); setOpt('soundBtn', muted ? 'Off' : 'On', !muted); try { localStorage.setItem('neon-tide-sound', muted ? 'off' : 'on'); } catch (e) {} if (!muted) { initAudio(); if (actx && actx.state === 'suspended') actx.resume().catch(() => {}); } }
+function toggleSound() { muted = !muted; setOpt('soundBtn', muted ? 'Off' : 'On', !muted); try { localStorage.setItem('neon-tide-sound', muted ? 'off' : 'on'); } catch (e) {} }   /* sound off silences the radio */
 setOpt('soundBtn', muted ? 'Off' : 'On', !muted);
 function setSky(name) { skyName = name; PN.setSky(name); $('start').dataset.sky = name; document.querySelectorAll('[data-act="sky"]').forEach(b => { b.querySelector('.v').textContent = PN.SKIES[name].label; }); document.querySelectorAll('[data-sky]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sky === name ? 'true' : 'false')); try { localStorage.setItem('neon-tide-sky', name); } catch (e) {} }
 const LEVELS = [['high', 1], ['high', 0.75], ['low', 1], ['low', 0.72]]; let gfxLevel = 0, gfxAuto = true, pfT = 0, pfN = 0, pfBad = 0;
@@ -639,7 +578,7 @@ function frame(now) {
     inp.gas = inp.steer = 0; inp.hand = false;
     if (drive && playing) { inp.gas = ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0); inp.steer = ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0); inp.hand = !!keys.Space; }
     V.update(dt, clock, inp);
-    if (drive) { const c = V.hero; P.pos.set(c.x, c.y, c.z); P.vel.set(c.vx, 0, c.vz); audio.engineSet(c.v, inp.gas !== 0, c.t.top, c.rev); if (skidGain) { skidGain.gain.setTargetAtTime(clamp((c.slip - 2.5) / 8, 0, 1) * 0.08, actx.currentTime, 0.06); brakeGain.gain.setTargetAtTime(inp.gas * c.v < 0 && Math.abs(c.v) > 15 && !c.t.bike ? 0.018 : 0, actx.currentTime, 0.08); } }
+    if (drive) { const c = V.hero; P.pos.set(c.x, c.y, c.z); P.vel.set(c.vx, 0, c.vz); }
     else { const n = Math.max(1, Math.ceil(dt / H - 1e-6)), h = dt / n; for (let k = 0; k < n; k++) step(h); }
     if (P.rope && !swingHeld && !mouseSwing) releaseRope(false);
     updateWorld(dt);
