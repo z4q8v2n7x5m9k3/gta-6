@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krish City</title>
+<meta name="claude:search" content="Krish City is a 3D open-world city game set in a modern coastal city at sunset. You run across rooftops, swing between glass towers on a grapple line, walk streets full of people, and can get into any sports car, muscle car, pickup, taxi or bus in the traffic and drive it. Traffic follows signals, and the sky can be set to sunset, day or night. Also called a swing game, grapple game, open-world driving game or city sandbox.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* Layout: the 3D city fills the window. The HUD is three quiet corners (map, speed, pause). Menus are full-screen sheets.
+   Type: two faces only. Barlow Condensed, bold and upper case, for headings, tabs and numbers; Lexend in sentence case for everything that is read.
+   Menu rows are plain text until chosen, then a white bar that fades out to the right. Anton is kept for the wordmark alone. */
+:root{
+  --ink:#0b0710; --ink-2:#1a0f22; --plum:#3a1a44; --paper:#ffffff; --muted:rgba(255,255,255,.62); --hot:#ff5c9e; --cyan:#35e0e0; --sun:#ffb25e;
+  --line:rgba(255,255,255,.16); --dark:#16101c;
+  --glass:rgba(22,13,28,.68);   /* a flat tint: blurring the live 3D view behind HUD pieces costs frames */
+  --f-poster:"Anton","Barlow Condensed",Impact,sans-serif;
+  --f-head:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Lexend",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --pick:linear-gradient(90deg,#fff 0,#fff 40%,rgba(255,255,255,.6) 76%,rgba(255,255,255,.2) 100%);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--paper);font-family:var(--f-body);font-weight:400;font-size:16px;line-height:1.45;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+button{font:inherit;color:inherit}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+kbd{font:700 13px/1 var(--f-head);letter-spacing:.02em;background:#fff;color:var(--dark);border-radius:5px;padding:4px 7px;display:inline-block;min-width:24px;text-align:center;text-transform:uppercase}
+.tech{font:400 14px var(--f-body);color:var(--muted);margin:0}
+.head{font:700 20px/1 var(--f-head);letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.5);margin:0}
+
+/* wordmark */
+.logo{display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1;margin:0}
+.logo .mark{display:block;width:2.5em;max-width:78vw;height:auto;filter:drop-shadow(0 .05em .14em rgba(0,0,0,.6))}
+#splash .logo .mark{width:3em}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none}
+#mini{position:absolute;left:22px;bottom:22px;width:150px;height:150px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.spd{position:absolute;right:26px;bottom:24px;display:flex;align-items:baseline;gap:9px;text-shadow:0 2px 12px rgba(0,0,0,.65)}
+.spd b{font:700 58px/.9 var(--f-head);font-variant-numeric:tabular-nums}
+.spd i{font:700 18px/1 var(--f-head);font-style:normal;color:var(--dark);background:#fff;border-radius:6px;padding:5px 8px;min-width:28px;text-align:center;align-self:center;text-shadow:none}
+.spd i.man{background:var(--hot);color:#fff}
+.spd u{position:absolute;left:0;right:0;bottom:-10px;height:4px;background:rgba(255,255,255,.2);border-radius:2px;overflow:hidden;text-decoration:none}
+.spd u s{display:block;height:100%;background:#fff;transform-origin:0 50%;transform:scaleX(0)}
+.spd u s.red{background:var(--hot)}
+.spd span{font:600 17px/1 var(--f-head);letter-spacing:.05em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+#pauseBtn{position:absolute;top:20px;right:20px;pointer-events:auto;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--glass);font:700 14px var(--f-head);cursor:pointer;opacity:.85}
+#pauseBtn:hover{opacity:1;background:#fff;color:var(--dark)}
+#place{position:absolute;left:24px;bottom:198px;display:flex;flex-direction:column;opacity:0;text-shadow:0 2px 14px rgba(0,0,0,.7)}
+#hud:not([hidden]) #place{animation:place 6s ease both}
+#place .pl1{font:700 40px/1 var(--f-head);text-transform:uppercase;letter-spacing:.02em}
+#place .pl2{font:400 14px var(--f-body);color:rgba(255,255,255,.8);margin-top:5px}
+@keyframes place{0%{opacity:0;transform:translateY(8px)}12%,70%{opacity:1;transform:none}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:13%;transform:translateX(-50%);font:700 19px/1 var(--f-head);letter-spacing:.05em;text-transform:uppercase;padding:11px 20px;border-radius:12px;border:1px solid var(--line);background:var(--glass);opacity:0;transition:opacity .3s;white-space:nowrap}
+#toast.on{opacity:1}
+#prompt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 16px 8px 9px;font:400 15px var(--f-body);display:flex;gap:10px;align-items:center;white-space:nowrap}
+
+/* full-screen sheets */
+.overlay{position:fixed;inset:0;display:flex;overflow-y:auto}
+.col{display:flex;flex-direction:column;gap:16px}
+.menu{display:flex;flex-direction:column;align-items:stretch;gap:2px;margin:8px 0 0;width:min(380px,100%)}
+.mi{appearance:none;background:none;border:0;margin:0 0 0 -16px;padding:11px 16px;cursor:pointer;font:400 19px/1.25 var(--f-body);text-align:left;color:rgba(255,255,255,.8);display:flex;align-items:center;gap:12px;list-style:none;transition:color .12s}
+.mi::-webkit-details-marker{display:none}
+.mi .v{margin-left:auto;font-size:16px;opacity:.7}
+.mi.on,.mi:focus-visible{color:var(--dark);background:var(--pick);outline:0}
+.menu details{display:contents}
+#startBg{position:fixed;inset:0;z-index:0;background:center/cover no-repeat;scale:1.07;translate:var(--px,0) var(--py,0);transition:translate .9s cubic-bezier(.2,.7,.2,1),filter .7s;animation:drift 30s ease-in-out infinite alternate;display:none}
+#start.has-bg #startBg{display:block}
+#start::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none}
+#start.has-bg::before{background:linear-gradient(90deg,rgba(11,7,16,.9),rgba(11,7,16,.1) 64%),linear-gradient(0deg,rgba(11,7,16,.8),rgba(11,7,16,0) 48%)}
+#start[data-sky=afternoon] #startBg{filter:brightness(1.2) saturate(.82) hue-rotate(-16deg)}
+#start[data-sky=night] #startBg{filter:brightness(.5) saturate(.9) hue-rotate(16deg)}
+#start .col{position:relative;z-index:1}
+#start.in .col>*{animation:rise .75s cubic-bezier(.2,.7,.2,1) both}
+#start.in .col>*:nth-child(2){animation-delay:.07s}#start.in .col>*:nth-child(3){animation-delay:.14s}#start.in .col>*:nth-child(4){animation-delay:.21s}#start.in .col>*:nth-child(n+5){animation-delay:.3s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.keys{font:400 13px var(--f-body);color:var(--muted);margin:10px 0 0;display:flex;gap:8px;align-items:center}
+.keys kbd{font-size:12px;padding:3px 6px;min-width:22px}
+.keys span{margin-right:10px}
+@media (hover:none){.keys{display:none}}
+.help{margin:6px 0 4px;padding:0;list-style:none;display:grid;grid-template-columns:auto 1fr;gap:7px 16px;font:300 14px var(--f-body);align-items:center;color:rgba(255,255,255,.86)}
+.help .sep{grid-column:1/-1;font:700 16px/1 var(--f-head);letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.5);margin-top:10px}
+.note{font:300 13px var(--f-body);color:var(--muted);margin:0}
+
+/* title screen */
+#start{align-items:flex-start;background:radial-gradient(120% 95% at 72% 36%,rgba(11,7,16,0) 0,rgba(11,7,16,.5) 55%,rgba(11,7,16,.94) 100%),linear-gradient(0deg,rgba(11,7,16,.7),rgba(11,7,16,0) 45%)}
+#start .col{padding:clamp(22px,6vmin,72px);width:min(560px,100%);margin-top:auto}   /* sits at the bottom, and still scrolls from the top when the controls list is open on a short window */
+#start .logo{font-size:clamp(64px,min(15vw,19vh),148px)}
+.tag{font:300 clamp(15px,2vmin,19px)/1.45 var(--f-body);margin:0;max-width:34ch;color:rgba(255,255,255,.88)}
+
+/* pause and settings */
+#pause{background:linear-gradient(155deg,rgba(72,30,84,.86),rgba(128,44,108,.8) 52%,rgba(48,22,64,.92));-webkit-backdrop-filter:blur(16px) saturate(1.15);backdrop-filter:blur(16px) saturate(1.15);align-items:center;justify-content:center}
+.sheet{display:grid;grid-template-columns:minmax(220px,1fr) minmax(300px,440px);gap:clamp(28px,6vw,96px);padding:clamp(22px,5vmin,64px);width:min(1040px,100%);align-items:start}
+.sheet h2{font:700 clamp(40px,6vmin,68px)/.95 var(--f-head);text-transform:uppercase;letter-spacing:.01em;margin:0}
+#topbar{display:flex;flex-direction:column;gap:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);font:400 17px var(--f-body)}
+.seg{display:flex;gap:3px;background:rgba(20,10,26,.35);border-radius:999px;padding:3px}
+.seg button{appearance:none;border:0;background:transparent;cursor:pointer;font:700 16px/1 var(--f-head);letter-spacing:.04em;text-transform:uppercase;padding:7px 14px;border-radius:999px;color:rgba(255,255,255,.8);display:flex;align-items:center}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--dark)}
+.seg button:hover:not([aria-pressed="true"]){color:#fff;background:rgba(255,255,255,.12)}
+.opt{appearance:none;background:none;border:0;border-bottom:1px solid var(--line);padding:14px;cursor:pointer;font:400 17px/1.2 var(--f-body);text-align:left;display:flex;align-items:center;gap:14px;width:100%;color:rgba(255,255,255,.92)}
+.opt .v{margin-left:auto}
+.opt .ar{font:400 20px/1 var(--f-body);letter-spacing:.45em;opacity:.75;margin-right:-.3em}
+.opt .sw{flex:none;width:46px;height:26px;border-radius:999px;background:rgba(20,10,26,.45);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);position:relative;transition:background .15s}
+.opt .sw::after{content:"";position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:50%;background:#fff;transition:translate .15s}
+.opt[aria-checked="true"] .sw{background:var(--hot);box-shadow:none}
+.opt[aria-checked="true"] .sw::after{translate:20px 0}
+.opt:hover,.opt:focus-visible{background:var(--pick);color:var(--dark);outline:0}
+/* line icons from assets/icons.png, a 4 by 4 sheet */
+.has-icons .opt::before,.has-icons .seg button::before{content:"";flex:none;display:inline-block;width:18px;height:18px;background:url(assets/icons.png) no-repeat;background-size:400% 400%;opacity:.9}
+.has-icons .opt:hover::before,.has-icons .opt:focus-visible::before{filter:invert(1)}
+.has-icons .seg button::before{width:14px;height:14px;margin-right:7px}.has-icons .seg button[aria-pressed="true"]::before{filter:invert(1)}
+.has-icons #gfxBtn::before{background-position:100% 0}.has-icons #lightBtn::before{background-position:100% 33.33%}.has-icons #camBtn::before{background-position:0 66.67%}.has-icons #soundBtn::before{background-position:33.33% 66.67%}
+.has-icons .seg button[data-sky="afternoon"]::before{background-position:0 33.33%}.has-icons .seg button[data-sky="dusk"]::before{background-position:33.33% 33.33%}.has-icons .seg button[data-sky="night"]::before{background-position:66.67% 33.33%}
+
+/* loading */
+/* opening: three seconds on a plain dark screen. The wordmark slams in at the left, a line draws under it, the caption rises, then it all clears */
+#splash{position:fixed;inset:0;z-index:20;overflow:hidden;background:linear-gradient(155deg,#12052e 0%,#3a0d6e 44%,#5a0f5c 100%);transition:opacity .45s ease;display:flex;align-items:center}
+/* soft light in the logo's colours (pink, violet, sunset orange) that drifts behind the logo */
+.aura{position:absolute;inset:-25%;background:radial-gradient(38% 34% at 30% 42%,rgba(255,46,154,.72) 0,rgba(255,46,154,0) 70%),radial-gradient(32% 30% at 76% 26%,rgba(140,70,255,.6) 0,rgba(140,70,255,0) 70%),radial-gradient(36% 34% at 64% 82%,rgba(255,138,60,.6) 0,rgba(255,138,60,0) 70%),radial-gradient(24% 22% at 12% 88%,rgba(255,201,60,.4) 0,rgba(255,201,60,0) 70%),radial-gradient(26% 24% at 90% 60%,rgba(255,70,190,.4) 0,rgba(255,70,190,0) 70%);animation:aura 3.4s ease-out both;will-change:transform,opacity}
+@keyframes aura{0%{opacity:0;transform:scale(1.25) rotate(-8deg)}30%{opacity:1}100%{opacity:1;transform:scale(1) rotate(6deg)}}
+#splash::before{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:flash .5s ease-out .1s both;pointer-events:none}
+.intro{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:0 clamp(24px,8vw,120px);animation:jolt .32s linear .12s both,drift 3s ease-out both}
+#splash .logo{font-size:clamp(72px,min(17vw,24vh),190px)}
+#splash .mark{transform-origin:50% 55%;animation:slam .5s cubic-bezier(.16,1.1,.3,1) both}
+#splash .rule{display:block;height:3px;width:min(340px,62vw);background:linear-gradient(90deg,#ffc93c,#ff2e9a,#a06bff);transform-origin:0 50%;animation:draw .8s cubic-bezier(.2,.7,.2,1) .55s both}
+#splash .tech{animation:rise .7s cubic-bezier(.2,.7,.2,1) .95s both}
+.bar{width:min(340px,62vw);height:2px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden;animation:late .4s ease 3s both}   /* only shows if loading outlasts the opening */
+.bar::before{content:"";display:block;width:40%;height:100%;background:rgba(255,255,255,.7);animation:load 1.5s ease-in-out infinite}
+@keyframes slam{0%{opacity:0;transform:scale(2.6);filter:blur(14px)}55%{opacity:1;filter:blur(0)}72%{transform:scale(.965)}100%{opacity:1;transform:scale(1);filter:none}}
+@keyframes flash{0%{opacity:0}18%{opacity:.34}100%{opacity:0}}
+@keyframes jolt{0%{translate:0 0}20%{translate:-9px 5px}45%{translate:7px -4px}70%{translate:-3px 2px}100%{translate:0 0}}
+@keyframes drift{from{scale:1}to{scale:1.035}}
+@keyframes draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes late{from{opacity:0}to{opacity:1}}
+#splash.gone{opacity:0;pointer-events:none}
+@keyframes drift{to{scale:1.13}}
+@keyframes load{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+#loadErr{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--ink)}
+
+@media (max-width:760px){
+  .sheet{grid-template-columns:1fr;gap:22px}
+  #mini{width:112px;height:112px;left:14px;bottom:14px}
+  #place{bottom:140px;left:16px}#place .pl1{font-size:28px}
+  .spd b{font-size:42px}
+  .mi{font-size:17px}
+  #prompt{bottom:24%}
+}
+@media (prefers-reduced-motion:reduce){#startBg,#start.in .col>*{animation:none}#startBg{transition:filter .7s}#splash::before,.intro,#splash .mark,.aura,#splash .rule,#splash .tech,.bar::before{animation:none}#toast,.mi{transition:none}#hud:not([hidden]) #place{animation-duration:4s}}
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="Krish City game view"></canvas>
+
+<div id="hud" hidden>
+  <div id="place"><span class="pl1">Marlin Bay</span><span class="pl2">Ocean Front, open city</span></div>
+  <div class="spd" id="spd" hidden><i id="gear">N</i><b id="speed">0</b><span>km/h</span><u><s id="rev"></s></u></div>
+  <button id="pauseBtn" type="button" aria-label="Pause and settings">II</button>
+  <div id="toast" role="status"></div>
+  <div id="prompt" hidden><kbd>F</kbd><span id="promptText"></span></div>
+  <ul id="keys" hidden></ul>
+  <canvas id="mini" width="160" height="160" aria-hidden="true"></canvas>
+</div>
+
+<div id="start" class="overlay">
+  <div id="startBg" aria-hidden="true"></div>
+  <div class="col">
+    <p class="tech">Marlin Bay, open city</p>
+    <h1 class="logo"><img class="mark" src="assets/logo.png" alt="Krish City" width="900" height="914" decoding="async"></h1>
+    <p class="tag">Swing the skyline. Take any car. The whole bay is yours.</p>
+    <nav class="menu" aria-label="Main menu">
+      <button class="mi go" id="startBtn" type="button">Play</button>
+      <button class="mi" id="homeStartBtn" type="button">Play from home</button>
+      <button class="mi" data-act="sky" type="button"><span>Time of day</span><span class="v">Evening</span></button>
+      <details>
+        <summary class="mi">Controls</summary>
+        <ul class="help">
+          <li class="sep">On foot</li>
+          <li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></li><li>Move. <kbd>Shift</kbd> to run</li>
+          <li><kbd>Q</kbd> <kbd>E</kbd></li><li>Hold to throw a web from the left or right hand at the building you are looking at</li>
+          <li><kbd>A</kbd> <kbd>D</kbd> in the air</li><li>Steer left or right: he turns that way and the next web goes to that side</li>
+          <li><kbd>Space</kbd></li><li>Jump. While swinging, let go with a flip</li>
+          <li><kbd>X</kbd></li><li>Dive</li>
+          <li class="sep">Driving</li>
+          <li><kbd>F</kbd></li><li>Get in or out of the nearest car</li>
+          <li><kbd>W</kbd> <kbd>S</kbd> <kbd>A</kbd> <kbd>D</kbd></li><li>Drive and steer. <kbd>Space</kbd> handbrake</li>
+          <li><kbd>E</kbd> <kbd>Q</kbd> <kbd>X</kbd></li><li>Gear up, gear down, automatic or manual</li>
+          <li><kbd>L</kbd> <kbd>H</kbd> <kbd>C</kbd></li><li>Headlights, horn, camera near or far</li>
+          <li class="sep">Game</li>
+          <li><kbd>T</kbd> <kbd>G</kbd></li><li>Time of day, graphics</li>
+          <li><kbd>H</kbd></li><li>Go home (on foot). Press <kbd>F</kbd> at your bed to sleep until morning</li>
+          <li><kbd>R</kbd> <kbd>Esc</kbd></li><li>Back to the start, pause and settings</li>
+        </ul>
+      </details>
+    </nav>
+    <p class="keys" aria-hidden="true"><kbd>&uarr;</kbd><kbd>&darr;</kbd><span>Select</span><kbd>Enter</kbd><span>Confirm</span></p>
+    <p class="note" id="modelNote" hidden></p>
+  </div>
+</div>
+
+<div id="pause" class="overlay" hidden>
+  <div class="sheet">
+    <div class="col">
+      <p class="tech">Marlin Bay</p>
+      <h2>Paused</h2>
+      <nav class="menu" aria-label="Pause menu">
+        <button class="mi go" id="resumeBtn" type="button">Resume</button>
+        <button class="mi" id="restartBtn" type="button">Back to the start</button>
+        <button class="mi" id="homeBtn" type="button">Go home</button>
+      </nav>
+      <p class="keys"><kbd>Q</kbd><kbd>E</kbd><span>Swing</span><kbd>F</kbd><span>Cars</span><kbd>Esc</kbd><span>Resume</span></p>
+    </div>
+    <div class="col">
+      <h2>Settings</h2>
+      <div id="topbar">
+        <div class="row"><span>Time of day</span>
+          <div class="seg" role="group" aria-label="Time of day"><button type="button" data-sky="afternoon">Day</button><button type="button" data-sky="dusk">Evening</button><button type="button" data-sky="night">Night</button></div>
+        </div>
+        <button class="opt" id="gfxBtn" type="button"><span>Graphics</span><span class="v">High</span><span class="ar" aria-hidden="true">&lsaquo;&rsaquo;</span></button>
+        <button class="opt" id="lightBtn" type="button"><span>Headlights</span><span class="v">Auto</span><span class="ar" aria-hidden="true">&lsaquo;&rsaquo;</span></button>
+        <button class="opt" id="spawnBtn" type="button"><span>Spawn at</span><span class="v">Rooftop</span><span class="ar" aria-hidden="true">&lsaquo;&rsaquo;</span></button>
+        <button class="opt" id="camBtn" type="button" role="switch" aria-checked="true"><span>Auto camera</span><span class="v">On</span><span class="sw" aria-hidden="true"></span></button>
+        <button class="opt" id="soundBtn" type="button" role="switch" aria-checked="false"><span>Sound</span><span class="v">Off</span><span class="sw" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="splash" hidden>
+  <div class="aura" aria-hidden="true"></div>
+  <div class="intro">
+    <div class="logo"><img class="mark" src="assets/logo.png" alt="Krish City" width="900" height="914" decoding="async"></div>
+    <i class="rule" aria-hidden="true"></i>
+    <p class="tech">Marlin Bay, open city</p>
+    <div class="bar" role="progressbar" aria-label="Loading"></div>
+  </div>
+</div>
+
+<div id="loadErr" hidden><p>The 3D engine could not load. Check your internet connection and reload the page.</p></div>
+
+<script src="js/assets.js"></script>
+<script>(function () { var sp = document.getElementById('splash'); var A = window.PN_ASSETS || [], t0 = window.PN_T0 = performance.now(); if (A.indexOf('icons.png') >= 0) document.body.classList.add('has-icons'); sp.hidden = false; if ((window.PN_ASSETS || []).indexOf('menu_bg.jpg') >= 0) { var st = document.getElementById('start'), bg = document.getElementById('startBg'); bg.style.backgroundImage = 'url(assets/menu_bg.jpg)'; st.classList.add('has-bg');
+    st.addEventListener('pointermove', function (e) { bg.style.setProperty('--px', ((0.5 - e.clientX / innerWidth) * 26).toFixed(1) + 'px'); bg.style.setProperty('--py', ((0.5 - e.clientY / innerHeight) * 16).toFixed(1) + 'px'); }); }
+  /* menus: one highlighted row that follows the pointer and the arrow keys */
+  var rows = function (m) { return Array.prototype.slice.call(m.querySelectorAll('.mi')); }, mark = function (m, el) { rows(m).forEach(function (r) { r.classList.toggle('on', r === el); }); };
+  Array.prototype.forEach.call(document.querySelectorAll('.menu'), function (m) { rows(m).forEach(function (r) { r.addEventListener('pointerenter', function () { mark(m, r); }); r.addEventListener('focus', function () { mark(m, r); }); }); mark(m, rows(m)[0]); });
+  window.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter') return; var m = null; Array.prototype.forEach.call(document.querySelectorAll('.overlay:not([hidden]) .menu'), function (x) { if (!m && x.offsetParent) m = x; }); if (!m || !sp.hidden) return;
+    var r = rows(m), i = Math.max(0, r.findIndex(function (x) { return x.classList.contains('on'); }));
+    if (e.key === 'Enter') { if (document.activeElement !== r[i]) { e.preventDefault(); r[i].click(); } return; }
+    e.preventDefault(); i = (i + (e.key === 'ArrowDown' ? 1 : r.length - 1)) % r.length; r[i].focus(); mark(m, r[i]);
+  });
+})();</script>
+<script src="js/lib/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/city.js"></script>
+<script src="js/burger.js"></script>
+<script src="js/home.js"></script>
+<script src="js/character.js"></script>
+<script src="js/vehicles.js"></script>
+<script src="js/people.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

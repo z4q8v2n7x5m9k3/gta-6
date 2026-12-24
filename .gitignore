@@ -1,0 +1,3 @@
+.DS_Store
+# the player character model is kept out of the public repository (see CREDITS.md)
+assets/models/hero.glb
