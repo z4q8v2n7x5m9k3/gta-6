@@ -40,4 +40,4 @@ The radio plays the .mp3 files in `assets/radio/`, listed in `js/assets.js` unde
 
 ## Models and credits
 
-See [CREDITS.md](CREDITS.md). The player character model (`assets/models/hero.glb`) is not in this repository; without it the game uses its built-in character.
+See [CREDITS.md](CREDITS.md).
