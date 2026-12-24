@@ -1,3 +1,5 @@
 .DS_Store
 # music for the in-game radio stays on this machine: it is not ours to publish
 assets/radio/*.mp3
+# except the game's own track, made by tools/make_radio_track.py
+!assets/radio/marlin-bay-nights.mp3

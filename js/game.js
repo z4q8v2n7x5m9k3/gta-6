@@ -105,13 +105,13 @@ for (const k of ['ui', 'rope', 'webHit', 'release', 'jump', 'step', 'land', 'spl
 /* ---------- radio: the music files in assets/radio/. On everywhere, only in vehicles, or off; its own volume ---------- */
 const radio = (function () {
   const list = (window.PN_RADIO || []).filter(t => t && t.file), MODES = ['on', 'car', 'off'], LABEL = { on: 'On', car: 'In vehicles', off: 'Off' };
-  let mode = 'on', vol = 0.07, at = 0, el = null, cur = 0, bad = 0, said = -1, tryT = 0;
+  let mode = 'on', vol = 0.07, at = 0, el = null, cur = 0, said = null, tryT = 0;
   try { const m = localStorage.getItem('krish-radio'); if (MODES.indexOf(m) >= 0) mode = m; const v = parseFloat(localStorage.getItem('krish-radio-vol')); if (v >= 0 && v <= 1) vol = v; } catch (e) {}
   const save = () => { try { localStorage.setItem('krish-radio', mode); localStorage.setItem('krish-radio-vol', String(vol)); } catch (e) {} };
-  const name = () => !list.length || bad >= list.length ? 'No music found' : list[at].title + (list[at].by ? ', ' + list[at].by : '');
-  const show = () => { const ok = list.length && bad < list.length, pc = Math.round(vol * 100); setOpt('radioBtn', ok ? LABEL[mode] : 'No music'); $('radioVol').value = pc; $('radioVol').style.setProperty('--fill', pc + '%'); $('radioVolV').textContent = pc + '%'; setOpt('radioSong', name()); };
+  const name = () => !list.length ? 'No music found' : list[at].title + (list[at].by ? ', ' + list[at].by : '');
+  const show = () => { const ok = list.length > 0, pc = Math.round(vol * 100); setOpt('radioBtn', ok ? LABEL[mode] : 'No music'); $('radioVol').value = pc; $('radioVol').style.setProperty('--fill', pc + '%'); $('radioVolV').textContent = pc + '%'; setOpt('radioSong', name()); };
   function load() {
-    if (!el) { el = new Audio(); el.preload = 'auto'; el.addEventListener('ended', () => skip(1)); el.addEventListener('playing', () => { bad = 0; if (said !== at) { said = at; toast('Radio: ' + name(), 2600); } show(); }); el.addEventListener('error', () => { bad++; if (bad < list.length) skip(1); else show(); }); }
+    if (!el) { el = new Audio(); el.preload = 'auto'; el.addEventListener('ended', () => skip(1)); el.addEventListener('playing', () => { if (said !== list[at]) { said = list[at]; toast('Radio: ' + name(), 2600); } show(); }); el.addEventListener('error', () => { list.splice(at, 1); if (list.length) { at %= list.length; load(); } else show(); }); }   /* a song whose file is missing leaves the list */
     el.src = 'assets/radio/' + encodeURIComponent(list[at].file); el.loop = list.length === 1; el.volume = cur; tryT = 0; show();
   }
   function skip(d) { if (list.length < 2) return; at = (at + d + list.length) % list.length; load(); }
@@ -127,7 +127,7 @@ const radio = (function () {
     next() { if (list.length > 1) skip(1); else if (state === 'play') toast(list.length ? 'Only one song on the radio. Add more in assets/radio' : 'No music in assets/radio', 2600); },
     /* every frame: start or stop with the game, and move the volume there smoothly */
     update(dt) {
-      if (!list.length || bad >= list.length) return;
+      if (!list.length) return;
       const on = state !== 'menu' && !muted && !document.hidden && (mode === 'on' || (mode === 'car' && P.mode === 'drive'));
       if (on && !el) load(); if (!el) return;
       cur = on ? cur + (vol - cur) * Math.min(1, 6 * dt) : Math.max(0, cur - 1.6 * dt); el.volume = clamp(cur, 0, 1);
